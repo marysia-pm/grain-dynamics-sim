@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+"""Configuration dataclasses for terrain, ball, physics, and simulation execution."""
+>>>>>>> 6401a45db9dff95dc7be36989b056b9321a235d0
 
 """Configuration dataclasses for terrain, ball, physics, ensemble execution and whole runs.
  
@@ -8,13 +12,17 @@
 from __future__ import annotations
  
 from dataclasses import dataclass
+<<<<<<< HEAD
 from pathlib import Path
  
+=======
+>>>>>>> 6401a45db9dff95dc7be36989b056b9321a235d0
 import numpy as np
  
  
 @dataclass
 class TerrainConfig:
+<<<<<<< HEAD
     """Geometry and roughness parameters for the inclined sandpaper surface.
  
     NOTE: `slope_angle` here and `PhysicsConfig.slope_angle` are two separate
@@ -28,8 +36,37 @@ class TerrainConfig:
     resolution: int = 2000  # Grid resolution for surface sampling
     correlation_length: float = 1.0  # Spatial correlation length
     roughness_amplitude_rough: float = 0.01  # d50 particle diameter, rough side (cm)
+=======
+    """Geometry, roughness, and peg parameters for slope terrains."""
+
+    surface_type: str = "sandpaper"  # "sandpaper" or "galton"
+    ramp_length: float = 29.0  # physical ramp length (cm)
+    slope_angle: float = 30.0  # incline angle in degrees
+    length_y: float = 23.0  # ramp width (cm)
+    resolution_x: int = 2500  # grid points along X (downslope)
+    resolution_y: int = 2500  # grid points along Y (lateral)
+    z_offset: float | None = None  # baseline plane height (cm); None = auto-scaled to ramp_length
+
+    # Sandpaper parameters
+    roughness_amplitude_rough: float = 0.02  # d50 particle diameter, rough side (cm)
+>>>>>>> 6401a45db9dff95dc7be36989b056b9321a235d0
     roughness_amplitude_smooth: float = 0.001  # d50 particle diameter, smooth side (cm)
+    grit_rough: float | None = None
+    grit_smooth: float | None = None
     roughness_transition_y: float = 11.5
+    max_grains: int = 1_500_000
+    tile_size_cm: float = 0.20
+
+    # Galton board peg parameters
+    peg_radius: float = 0.30
+    peg_height: float = 0.20
+    peg_dx: float = 2.0
+    peg_dy: float = 1.5
+    peg_staggered: bool = True
+    peg_x_start: float = 5.0
+    peg_x_end: float | None = None
+    peg_shape: str = "cylinder"
+
     seed: int = 42
  
     @property
@@ -48,21 +85,59 @@ class TerrainConfig:
  
 @dataclass
 class BallConfig:
+    """Configuration for the rolling/bouncing sphere."""
+
+    x0: float = 0.1
+    y0: float = 11.5
+    z0: float | None = None
+    vx0: float = 0.0
+    vy0: float = 0.0
+    vz0: float = 0.0
     radius: float = 0.125  # cm
+<<<<<<< HEAD
     mass: float = 1.0  # g
  
  
+=======
+    mass: float = 0.02  # g
+    restitution: float = 0.8
+    friction_mu: float = 0.0
+
+
+>>>>>>> 6401a45db9dff95dc7be36989b056b9321a235d0
 @dataclass
 class PhysicsConfig:
-    dt: float = 0.001
-    total_time: float = 3.0
+    """Global physical constants. Gravity always points along -z."""
+
     gravity: float = 981.0  # cm/s^2
+<<<<<<< HEAD
     slope_angle: float = 30.0  # degrees -- keep in sync with TerrainConfig.slope_angle
     friction: float = 0.0
  
  
+=======
+
+    @property
+    def g(self) -> float:
+        return self.gravity
+
+
+@dataclass
+class SimConfig:
+    """Simulation time-stepping and execution options."""
+
+    dt: float = 5e-4
+    t_max: float = 2.0
+    save_interval: int = 10
+    num_workers: int = 4
+    seed: int | None = 42
+
+
+>>>>>>> 6401a45db9dff95dc7be36989b056b9321a235d0
 @dataclass
 class EnsembleConfig:
+    """Ensemble sizing and initial conditions generator."""
+
     k_max: int = 150
     start_x: float = 0.1
     start_y: float = 11.5
