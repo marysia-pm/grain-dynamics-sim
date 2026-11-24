@@ -68,19 +68,32 @@ class Terrain:
         if self.dz_dx is None or self.dz_dy is None:
             self.dz_dx, self.dz_dy = np.gradient(self.z, self.dx, self.dy)
 
-    def get_height(self, x_val: float, y_val: float) -> float:
-        """Bilinear interpolation for surface height Z at position (x_val, y_val)."""
-        gx = np.clip((x_val - self.x_bounds[0]) / self.dx, 0, self.nx - 2)
-        gy = np.clip((y_val - self.y_bounds[0]) / self.dy, 0, self.ny - 2)
-        ix, iy = int(gx), int(gy)
+    @property
+    def p_value_mean(self) -> float:
+        """Mean grit (P-value) of the two halves; equals the grit itself on a single-grit surface."""
+        return 0.5 * (self.p_value_rough + self.p_value_smooth)
+
+    def get_height(self, x_val, y_val):
+        """Bilinear interpolation for surface height Z at position(s) (x_val, y_val).
+
+        scalar inputs -> float; array inputs -> ndarray of the broadcast input shape.
+        """
+        x_arr = np.asarray(x_val, dtype=np.float64)
+        y_arr = np.asarray(y_val, dtype=np.float64)
+        is_scalar = x_arr.ndim == 0 and y_arr.ndim == 0
+
+        gx = np.clip((x_arr - self.x_bounds[0]) / self.dx, 0, self.nx - 2)
+        gy = np.clip((y_arr - self.y_bounds[0]) / self.dy, 0, self.ny - 2)
+        ix, iy = gx.astype(int), gy.astype(int)
         rx, ry = gx - ix, gy - iy
 
-        z00 = self.z[ix, iy]
-        z10 = self.z[ix + 1, iy]
-        z01 = self.z[ix, iy + 1]
-        z11 = self.z[ix + 1, iy + 1]
-
-        return float((1 - rx) * (1 - ry) * z00 + rx * (1 - ry) * z10 + (1 - rx) * ry * z01 + rx * ry * z11)
+        z = (
+            (1 - rx) * (1 - ry) * self.z[ix, iy]
+            + rx * (1 - ry) * self.z[ix + 1, iy]
+            + (1 - rx) * ry * self.z[ix, iy + 1]
+            + rx * ry * self.z[ix + 1, iy + 1]
+        )
+        return float(z) if is_scalar else z
 
     def get_gradient(self, x_val: float, y_val: float) -> tuple[float, float]:
         """Bilinear interpolation for surface gradients (dz_dx, dz_dy) at position (x_val, y_val)."""
@@ -103,6 +116,42 @@ class Terrain:
         dzdy = (1 - rx) * (1 - ry) * dzdy_00 + rx * (1 - ry) * dzdy_10 + (1 - rx) * ry * dzdy_01 + rx * ry * dzdy_11
 
         return float(dzdx), float(dzdy)
+
+    def get_normal(self, x_val, y_val):
+        """Unit surface normal (nx, ny, nz) at position(s) (x_val, y_val).
+
+        Uses the same bilinear interpolation of the gradients as `get_gradient`
+        and the same formula as the GPU ensemble: n = (-dz/dx, -dz/dy, 1) / norm.
+
+        - scalar inputs      -> tuple (nx, ny, nz) of floats
+        - array-like inputs  -> ndarray of shape (*input_shape, 3)
+        """
+        x_arr = np.asarray(x_val, dtype=np.float64)
+        y_arr = np.asarray(y_val, dtype=np.float64)
+        is_scalar = x_arr.ndim == 0 and y_arr.ndim == 0
+        x_arr, y_arr = np.broadcast_arrays(np.atleast_1d(x_arr), np.atleast_1d(y_arr))
+
+        gx = np.clip((x_arr - self.x_bounds[0]) / self.dx, 0, self.nx - 2)
+        gy = np.clip((y_arr - self.y_bounds[0]) / self.dy, 0, self.ny - 2)
+        ix, iy = gx.astype(int), gy.astype(int)
+        rx, ry = gx - ix, gy - iy
+
+        def _bilinear(field: np.ndarray) -> np.ndarray:
+            return (
+                (1 - rx) * (1 - ry) * field[ix, iy]
+                + rx * (1 - ry) * field[ix + 1, iy]
+                + (1 - rx) * ry * field[ix, iy + 1]
+                + rx * ry * field[ix + 1, iy + 1]
+            )
+
+        dzdx, dzdy = _bilinear(self.dz_dx), _bilinear(self.dz_dy)
+        norm = np.sqrt(dzdx * dzdx + dzdy * dzdy + 1.0)
+        normals = np.stack([-dzdx / norm, -dzdy / norm, 1.0 / norm], axis=-1)
+
+        if is_scalar:
+            n = normals[0]
+            return float(n[0]), float(n[1]), float(n[2])
+        return normals
 
 
 def generate_terrain_gpu(

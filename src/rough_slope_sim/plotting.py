@@ -206,10 +206,10 @@ def plot_terrain_3d(terrain: Terrain, *, quiver_skip: int = 28) -> Figure:
     fig = plt.figure(figsize=(11, 8))
     ax = fig.add_subplot(111, projection="3d", computed_zorder=False)
 
-    ax.plot_surface(terrain.X, terrain.Y, terrain.Z, cmap="summer", alpha=0.75, rstride=2, cstride=2)
+    ax.plot_surface(terrain.x, terrain.y, terrain.z, cmap="summer", alpha=0.75, rstride=2, cstride=2)
 
     s = max(1, quiver_skip)
-    x_sub, y_sub, z_sub = terrain.X[::s, ::s], terrain.Y[::s, ::s], terrain.Z[::s, ::s]
+    x_sub, y_sub, z_sub = terrain.x[::s, ::s], terrain.y[::s, ::s], terrain.z[::s, ::s]
 
     normals = terrain.get_normal(x_sub.ravel(), y_sub.ravel())
     nx_arr = normals[:, 0].reshape(x_sub.shape)
@@ -246,7 +246,7 @@ def plot_trajectories_3d(terrain: Terrain, trajectories: list[Trajectory]) -> Fi
     fig = plt.figure(figsize=(11, 8))
     ax = fig.add_subplot(111, projection="3d", computed_zorder=False)
 
-    ax.plot_surface(terrain.X, terrain.Y, terrain.Z, cmap="summer", alpha=0.5)
+    ax.plot_surface(terrain.x, terrain.y, terrain.z, cmap="summer", alpha=0.5)
 
     colors = cm.inferno(np.linspace(0, 1, max(len(trajectories), 1)))
     for k, traj in enumerate(trajectories):

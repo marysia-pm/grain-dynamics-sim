@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rough-slope-sim = "rough_slope_sim.cli:main"
+rough-slope= "rough_slope_sim.cli:main"
 
 [dependency-groups]
 dev = [
